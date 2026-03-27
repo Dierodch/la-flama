@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administración — La Flama</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%238b1a1a'/><text y='72' x='50' font-size='52' text-anchor='middle' fill='%23c9a84c' font-family='Georgia,serif' font-weight='bold'>LF</text></svg>" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.1/flowbite.min.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            oro: { DEFAULT: '#c9a84c', light: '#e2c47a', dark: '#a07830' },
+            vino: { DEFAULT: '#8b1a1a', light: '#b02020', dark: '#5c0f0f' },
+            carbon: { DEFAULT: '#111111', light: '#1e1e1e', mid: '#2a2a2a', soft: '#3a3a3a' },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1e1e1e; }
+    ::-webkit-scrollbar-thumb { background: #c9a84c; border-radius: 3px; }
+    input:focus, select:focus { outline: none; box-shadow: 0 0 0 2px rgba(201,168,76,0.3); }
+    .badge-pendiente { background: rgba(201,168,76,0.15); color: #c9a84c; border: 1px solid rgba(201,168,76,0.3); }
+    .badge-confirmada { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+    .badge-cancelada  { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  </style>
+</head>
+<body class="bg-carbon text-white font-sans antialiased">
+
+  <!-- LOGIN MODAL -->
+  <div id="loginOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm">
+    <div class="bg-carbon-light border border-oro/20 rounded-xl p-8 w-full max-w-sm shadow-2xl">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 rounded-full bg-vino border-2 border-oro/60 flex items-center justify-center mx-auto mb-4">
+          <span class="text-oro font-bold text-xl">LF</span>
+        </div>
+        <h1 class="text-oro text-2xl font-bold">La Flama</h1>
+        <p class="text-gray-500 text-sm mt-1">Panel de Administración</p>
+      </div>
+      <form id="loginForm" novalidate>
+        <div class="mb-5">
+          <label class="block text-gray-400 text-sm mb-2" for="loginPassword">Contraseña</label>
+          <input type="password" id="loginPassword" placeholder="••••••••"
+            class="w-full bg-carbon border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-600 text-sm focus:border-oro transition-colors"
+            required />
+        </div>
+        <p id="loginError" class="text-red-400 text-sm mb-4 hidden">Contraseña incorrecta.</p>
+        <button type="submit" id="loginBtn"
+          class="w-full bg-vino hover:bg-vino-light text-white font-semibold py-3 rounded-lg transition-colors duration-200 border border-vino-light/30 flex items-center justify-center gap-2">
+          <span id="loginBtnText">Ingresar</span>
+          <svg id="loginSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN PANEL (hidden until logged in) -->
+  <div id="adminPanel" class="hidden min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="bg-carbon-light border-b border-oro/10 px-6 py-4 flex items-center justify-between sticky top-0 z-40">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-vino border border-oro/50 flex items-center justify-center">
+          <span class="text-oro font-bold text-sm">LF</span>
+        </div>
+        <div>
+          <p class="text-white font-semibold text-sm leading-none">La Flama</p>
+          <p class="text-gray-500 text-xs">Panel de Administración</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="/" target="_blank" class="text-gray-400 hover:text-oro text-xs transition-colors hidden sm:block">Ver sitio →</a>
+        <button id="logoutBtn" class="text-gray-400 hover:text-red-400 text-xs transition-colors flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          Cerrar sesión
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-carbon-mid border border-gray-800 rounded-xl p-5 hover:border-oro/30 transition-colors">
+          <p class="text-gray-500 text-xs uppercase tracking-widest mb-2">Total reservaciones</p>
+          <p class="text-3xl font-bold text-white" id="statTotal">—</p>
+        </div>
+        <div class="bg-carbon-mid border border-gray-800 rounded-xl p-5 hover:border-oro/30 transition-colors">
+          <p class="text-gray-500 text-xs uppercase tracking-widest mb-2">Pendientes</p>
+          <p class="text-3xl font-bold text-oro" id="statPendientes">—</p>
+        </div>
+        <div class="bg-carbon-mid border border-gray-800 rounded-xl p-5 hover:border-oro/30 transition-colors">
+          <p class="text-gray-500 text-xs uppercase tracking-widest mb-2">Confirmadas</p>
+          <p class="text-3xl font-bold text-green-400" id="statConfirmadas">—</p>
+        </div>
+        <div class="bg-carbon-mid border border-gray-800 rounded-xl p-5 hover:border-oro/30 transition-colors">
+          <p class="text-gray-500 text-xs uppercase tracking-widest mb-2">Total personas</p>
+          <p class="text-3xl font-bold text-white" id="statPersonas">—</p>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="bg-carbon-mid border border-gray-800 rounded-xl p-5 mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="lg:col-span-2">
+            <label class="block text-gray-500 text-xs uppercase tracking-widest mb-2">Buscar</label>
+            <input type="text" id="searchInput" placeholder="Nombre, email o teléfono..."
+              class="w-full bg-carbon border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-600 text-sm focus:border-oro transition-colors" />
+          </div>
+          <div>
+            <label class="block text-gray-500 text-xs uppercase tracking-widest mb-2">Fecha</label>
+            <input type="date" id="filterFecha"
+              class="w-full bg-carbon border border-gray-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-oro transition-colors" />
+          </div>
+          <div>
+            <label class="block text-gray-500 text-xs uppercase tracking-widest mb-2">Estado</label>
+            <select id="filterEstado"
+              class="w-full bg-carbon border border-gray-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-oro transition-colors">
+              <option value="">Todos</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="confirmada">Confirmada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-3 mt-4">
+          <button id="applyFilters" class="bg-vino hover:bg-vino-light text-white text-sm px-5 py-2 rounded-lg transition-colors border border-vino-light/20">
+            Buscar
+          </button>
+          <button id="clearFilters" class="border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white text-sm px-5 py-2 rounded-lg transition-colors">
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-carbon-mid border border-gray-800 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-gray-800 flex items-center justify-between">
+          <h2 class="text-white font-semibold">Reservaciones</h2>
+          <span id="resultCount" class="text-gray-500 text-sm"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-gray-800">
+                <th class="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider">#</th>
+                <th class="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider">Cliente</th>
+                <th class="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider hidden md:table-cell">Contacto</th>
+                <th class="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider">Fecha y hora</th>
+                <th class="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider hidden sm:table-cell">Personas</th>
+                <th class="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider">Estado</th>
+                <th class="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr>
+                <td colspan="7" class="px-5 py-12 text-center text-gray-600">Cargando reservaciones...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="px-5 py-4 border-t border-gray-800 flex items-center justify-between hidden">
+          <p class="text-gray-500 text-sm" id="paginationInfo"></p>
+          <div class="flex gap-2">
+            <button id="prevPage" class="border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white text-sm px-3 py-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              ← Anterior
+            </button>
+            <button id="nextPage" class="border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white text-sm px-3 py-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              Siguiente →
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="bg-carbon-light border border-gray-700 rounded-xl p-7 w-full max-w-sm shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-full bg-red-900/30 border border-red-700/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <div>
+          <h3 class="text-white font-semibold">Eliminar reservación</h3>
+          <p class="text-gray-500 text-xs mt-0.5">Esta acción no se puede deshacer.</p>
+        </div>
+      </div>
+      <p class="text-gray-400 text-sm mb-6">¿Confirmas que deseas eliminar la reservación de <strong class="text-white" id="deleteModalName"></strong>?</p>
+      <div class="flex gap-3">
+        <button id="cancelDelete" class="flex-1 border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white py-2.5 rounded-lg text-sm transition-colors">
+          Cancelar
+        </button>
+        <button id="confirmDelete" class="flex-1 bg-red-800 hover:bg-red-700 text-white py-2.5 rounded-lg text-sm transition-colors border border-red-700/40">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)] pointer-events-none">
+    <!-- Los toasts se insertan aquí dinámicamente -->
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.1/flowbite.min.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
